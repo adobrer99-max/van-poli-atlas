@@ -665,7 +665,7 @@ function renderNonvoterTable(rows) {
   table.textContent = '';
   const columns = nonvoterColumns(rows);
   const thead = el('thead'), hr = el('tr');
-  hr.append(el('th', 'text-start', ''));
+  hr.append(pickHeading());
   for (const c of columns) {
     const th = el('th', c.left ? 'text-start' : null);
     th.append(el('span', null, c.label));

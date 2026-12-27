@@ -218,7 +218,7 @@ function headlineFindings() {
       + 'and turnout by area is not',
       'divisions');
   } else if (state.muni) {
-    push(`Municipal ${state.muni.race.toLowerCase()}${muniYear() ? ` (${muniYear()})` : ''}`, fmtInt(state.muni.ballots),
+    push(`Municipal ${state.muni.race.toLowerCase()}${muniYear() ? ` (${muniYear()})` : ''}`, fmtInt(muniBallotsCast()),
       'ballots cast citywide; party share is mapped, turnout by area is not',
       'smoothed');
   }
@@ -275,6 +275,17 @@ const CAVEATS = [
    The first thing on screen: who won each election here, by how much, and how
    many turned out. Read from the Results tab's own summaries, so the two can
    never disagree. */
+/* Every ballot in the race on show. state.muni.ballots is only the ones cast at
+   a place the map can put somewhere, which leaves out mail and, in some cities,
+   the advance vote: right for a map, a third short for a count of the city. */
+function muniBallotsCast() {
+  const r = state.muni?.built?.report;
+  /* UBC and the UEL vote for the city's trustees and are not in the city. */
+  return r ? r.ballotsMatched + r.ballotsUnplaced - (r.outsideCity || 0) : state.muni?.ballots;
+}
+/* "Alexa Loo (Alexa Loo – Richmond Strong)" says her name twice. */
+const slateOnly = (s) => String(s).split(' – ').pop();
+
 function glanceElections() {
   const out = [];
   for (const [side, kicker] of [['fed', 'Federal election · 2025'], ['prov', 'Provincial election · 2024']]) {
@@ -332,40 +343,82 @@ function glanceElections() {
       share: total ? first[1] / total : null, colour: partyColour(first[0]),
       lines: [
         multi ? `Most votes for ${m.race.toLowerCase()}` : `${fmtPct(total ? first[1] / total : null)} of the vote`,
-        second && !multi ? `Next: ${nextWho && nextWho !== second[0] ? `${nextWho} (${second[0]})` : second[0]}, `
+        second && !multi ? `Next: ${nextWho && nextWho !== second[0] ? `${nextWho} (${slateOnly(second[0])})` : second[0]}, `
           + fmtPct(second[1] / total) : null,
-        ov && ov.turnout ? `Turnout ${fmtPct(ov.turnout)}` : `${fmtInt(m.ballots)} ballots`,
+        ov && ov.turnout ? `Turnout ${fmtPct(ov.turnout)}` : `${fmtInt(muniBallotsCast())} ballots`,
       ].filter(Boolean),
     });
   }
   return out;
 }
 
+/* The council as elected, from the municipal sheets whatever race the map is
+   showing. Null for a city whose sheets are not loaded, and for Metro. */
+function glanceCouncil() {
+  const year = muniYear();
+  const c = year ? Council.council(state.muniFiles.races) : null;
+  if (!c) return null;
+  return { year, seats: c.seats,
+           groups: c.groups.map((g) => ({ ...g, colour: partyColour(g.slate || 'Independent') })) };
+}
+
+function glanceNow() {
+  const tiles = glanceElections();
+  return {
+    title: CITY.id === 'metro' ? 'Metro Vancouver at a glance' : `${CITY.name} at a glance`,
+    lede: tiles.length
+      ? `Who came first in the last ${tiles.length === 3 ? 'three' : tiles.length === 2 ? 'two' : ''} `
+        + `election${tiles.length > 1 ? 's' : ''} here. The map shows where each party did well, `
+        + 'poll by poll.'
+      : 'The results are still loading.',
+    tiles, council: glanceCouncil(),
+  };
+}
+
+/* While this build's own data is still being read, the ready-made answer stays
+   up rather than giving way to one election, then two, then three. */
+let glanceSettled = false;
 function renderGlance() {
   const host = $('glance-elections');
-  if (!host) return;
-  $('glance-title').textContent = CITY.id === 'metro' ? 'Metro Vancouver at a glance' : `${CITY.name} at a glance`;
-  const tiles = glanceElections();
-  $('glance-lede').textContent = tiles.length
-    ? `Who came first in the last ${tiles.length === 3 ? 'three' : tiles.length === 2 ? 'two' : ''} `
-      + `election${tiles.length > 1 ? 's' : ''} here. The map shows where each party did well, `
-      + 'poll by poll.'
-    : 'The results are still loading.';
-  host.textContent = '';
-  for (const t of tiles) {
-    const tile = el('div', 'glance-tile');
-    tile.style.setProperty('--party', t.colour);
-    const bar = el('div', 'glance-bar');
-    const fill = el('span');
-    fill.style.width = `${Math.round((t.share || 0) * 100)}%`;
-    bar.append(fill);
-    const name = el('div', 'glance-winner', t.winner);
-    if (t.party) name.append(el('span', 'glance-party', t.party));
-    tile.append(el('div', 'glance-kicker', t.kicker), name, bar);
-    for (const line of t.lines) tile.append(el('div', 'glance-line', line));
-    host.append(tile);
+  if (!host || (atlasGlance.ready && !glanceSettled)) return;
+  const now = glanceNow();
+  atlasGlance.titles(now);
+  atlasGlance.tiles(host, now.tiles);
+  atlasGlance.council($('council-card'), now.council);
+  drawCouncil(now.council);
+}
+
+/* The city, small, in the colours of who came first: the way in to the map. It
+   is a picture on one canvas, not a second map, so it costs a few milliseconds. */
+function drawGlanceMap() {
+  const canvas = $('glance-map-picture');
+  const box = canvas.getBoundingClientRect();
+  $('glance-map-what').textContent = state.fedResults ? 'Federal 2025, by polling division' : 'Federal polling divisions';
+  $('glance-map-go').textContent = state.fedResults || atlasGlance.ready ? 'See who won where on the map' : 'Open the map';
+  if (!box.width || !state.fed.active.length) return;
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  canvas.width = Math.round(box.width * dpr); canvas.height = Math.round(box.height * dpr);
+  const ctx = canvas.getContext('2d'), css = getComputedStyle(canvas);
+  const pad = 14 * dpr;
+  const projection = d3.geoMercator().fitExtent(
+    [[pad, pad], [canvas.width - pad, canvas.height - pad]],
+    { type: 'FeatureCollection', features: state.fed.active });
+  const path = d3.geoPath(projection, ctx);
+  ctx.lineJoin = 'round';
+  for (const f of state.fed.active) {
+    const l = state.fedResults ? leadAt('fed', f, 'fed-lead') : null;
+    ctx.beginPath(); path(f);
+    ctx.globalAlpha = 1; ctx.fillStyle = css.getPropertyValue('--ui-surface'); ctx.fill();
+    ctx.globalAlpha = l ? 0.28 + 0.67 * rampT('fed-lead', l.share) : 1;
+    ctx.fillStyle = l ? partyColour(l.party) : css.getPropertyValue('--ui-line');
+    ctx.fill();
+    ctx.globalAlpha = 1; ctx.lineWidth = 0.6 * dpr;
+    ctx.strokeStyle = css.getPropertyValue('--ui-surface'); ctx.stroke();
   }
 }
+new ResizeObserver(() => drawGlanceMap()).observe($('glance-map-picture'));
+document.documentElement.addEventListener('ui-mode', drawGlanceMap);
+darkScheme.addEventListener('change', drawGlanceMap);
 
 for (const b of document.querySelectorAll('#panel-overview [data-go]')) {
   b.addEventListener('click', () => {
@@ -380,7 +433,7 @@ for (const b of document.querySelectorAll('#panel-overview [data-go]')) {
 function refreshOverview() {
   const host = $('overview-findings');
   if (!host) return;
-  try { renderGlance(); } catch (err) { console.warn('glance', err); }
+  try { renderGlance(); drawGlanceMap(); } catch (err) { console.warn('glance', err); }
   renderReadiness($('overview-readiness'));
 
   const scope = $('overview-scope');

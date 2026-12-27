@@ -1,0 +1,10 @@
+{
+  "name": "Metro Vancouver Political Atlas",
+  "base": "plain",
+  "color": {"brand": "#17494d", "accent": "#17494d", "danger": "#a3231b", "success": "#1d6b45", "warning": "#8a4b00", "tint": 0.75, "mode": "auto"},
+  "type": {"body": "system-ui, Segoe UI, sans-serif", "heading": "Atlas Archivo, system-ui, sans-serif", "size": 16, "headingWeight": 700},
+  "shape": {"radius": 4, "border": 1, "card": "outlined"},
+  "motion": {"amount": "calm"},
+  "light": {"bg": "#f1f4f0", "surface": "#ffffff", "text": "#15211f", "muted": "#4f5d5a", "line": "#cfd7d1", "brandSoft": "#dce9e6"},
+  "dark": {"bg": "#0f1716", "surface": "#182221", "text": "#e6eeeb", "muted": "#a3b3af", "line": "#32403d", "brandSoft": "#1d3f41", "brandText": "#8fc7c4", "focus": "#8fc7c4"}
+}

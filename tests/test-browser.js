@@ -534,8 +534,8 @@ const clickMap = async (page, fx = 0.45, fy = 0.5) => {
   await page.waitForTimeout(500);
   const tShade = await page.evaluate(() => [...document.querySelectorAll('.layer-fed path')].slice(0, 400).map((n) => {
     const cs = getComputedStyle(n); return { fill: cs.fill, op: parseFloat(cs.fillOpacity) }; }));
-  const blues = tShade.filter((v) => /rgb\(51,\s*156,\s*255\)/.test(v.fill)).length;
-  ok(`federal turnout shading uses the non-partisan ramp colour (${blues}/${tShade.length})`, blues > tShade.length * 0.9, tShade[0].fill);
+  const greens = tShade.filter((v) => /rgb\(23,\s*73,\s*77\)/.test(v.fill)).length;
+  ok(`federal turnout shading uses the non-partisan ramp colour (${greens}/${tShade.length})`, greens > tShade.length * 0.9, tShade[0].fill);
   ok(`turnout shading has graded opacities (${new Set(tShade.map((v) => v.op.toFixed(2))).size} distinct)`, new Set(tShade.map((v) => v.op.toFixed(2))).size > 20);
   ok('legend shows the turnout range', /turnout/i.test(await page.locator('#map-legend').innerText()));
   await page.locator('#shade-prov-by').selectOption('prov-party');
@@ -656,7 +656,8 @@ const clickMap = async (page, fx = 0.45, fy = 0.5) => {
      await page.locator('#socio-areas').evaluate((group) => {
        const longest = [...group.querySelectorAll('.form-check')]
          .reduce((a, b) => (a.scrollWidth > b.scrollWidth ? a : b));
-       return group.getBoundingClientRect().width >= longest.scrollWidth;
+       /* scrollWidth is a whole number and the box is not. */
+       return Math.ceil(group.getBoundingClientRect().width) >= longest.scrollWidth;
      }));
 
   /* The regression this guards. The ballots test once read

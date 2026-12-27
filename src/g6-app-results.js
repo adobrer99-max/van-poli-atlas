@@ -221,7 +221,7 @@ function renderResultsDistricts(s) {
     for (const c of columns) {
       const v = c.get(d);
       const td = el('td', c.left ? 'text-start' : null, v == null ? '--' : c.fmt(v));
-      if (c.key === 'winner' && d.winner) td.style.color = partyColour(d.winner.name);
+      if (c.key === 'winner' && d.winner) { td.classList.add('party-cell'); td.style.setProperty('--party', partyColour(d.winner.name)); }
       tr.append(td);
     }
     tbody.append(tr);

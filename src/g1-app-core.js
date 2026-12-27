@@ -391,9 +391,12 @@ const PARTY_COLOURS = [
   [/\bbc united\b|\bsocial credit\b/i, '#c8102e'],
   [/independent|no affiliation/i, '#8a8a8a'],
 ];
-const FALLBACK_COLOURS = ['#7b5ea7', '#0f8b8d', '#c06c84', '#b08968', '#4a6fa5', '#9a6324'];
+const FALLBACK_COLOURS = ['#7b5ea7', '#0f8b8d', '#c06c84', '#b08968', '#4a6fa5', '#8c2f5e'];
 const colourCache = new Map();
-function partyColour(name) {
+function partyColour(label) {
+  /* "Rob Howard – Richmond Forward" on the mayor's sheet is Richmond Forward on
+     the council's, and keeps one colour across both. */
+  const name = String(label).split(' – ').pop();
   if (colourCache.has(name)) return colourCache.get(name);
   let c = null;
   for (const [re, hex] of PARTY_COLOURS) if (re.test(name)) { c = hex; break; }
@@ -595,7 +598,11 @@ const BASEMAPS = {
 let tileLayer = null, tileErrors = 0, tileLoaded = false;
 const darkScheme = window.matchMedia('(prefers-color-scheme: dark)');
 function resolveBasemap(mode) {
-  if (mode === 'auto') return darkScheme.matches ? 'dark' : 'positron';
+  if (mode === 'auto') {
+    /* Display's day or night comes before the device's. */
+    const chosen = document.documentElement.dataset.theme;
+    return (chosen ? chosen === 'dark' : darkScheme.matches) ? 'dark' : 'positron';
+  }
   return mode;
 }
 
@@ -638,6 +645,9 @@ function setBasemap(mode) {
   const key = resolveBasemap(mode);
   const def = BASEMAPS[key];
   root.classList.toggle('basemap-none', !def);
+  /* CARTO draws its own streets for the night; OpenStreetMap's are turned over
+     to suit it (k-look.css). */
+  root.classList.toggle('basemap-osm', key === 'osm');
   if (!def) return;
   tileLayer = L.tileLayer(def.url(), {
     subdomains: def.subdomains, maxZoom: def.maxZoom, attribution: def.attribution, detectRetina: false,
@@ -663,7 +673,9 @@ function setBasemap(mode) {
   tileLayer.on('tileload', () => { tileLoaded = true; $('basemap-note').hidden = true; });
   tileLayer.addTo(map);
 }
-darkScheme.addEventListener('change', () => { if ($('basemap').value === 'auto') setBasemap('auto'); });
+const followMode = () => { if ($('basemap').value === 'auto') setBasemap('auto'); };
+darkScheme.addEventListener('change', followMode);
+document.documentElement.addEventListener('ui-mode', followMode);
 
 /* How a figure was arrived at, in three words, shared by every surface that
    shows one -- the briefing's finding cards, the Compare tiles, the

@@ -171,6 +171,7 @@ function refreshTurnout() {
   basketCard.hidden = withAgg.length === 0;
   whenShown('panel-turnout', 'turnout', () => {
     renderTurnoutTable(ranked);
+    renderTurnoutRank(ranked);
     drawTurnoutCurve(curve, top20);
     renderBasket();
   });
@@ -264,12 +265,19 @@ function turnoutColumns(rows) {
   return TURNOUT_COLUMNS.filter((c) => !drop.has(c.key));
 }
 
+/* The column of tick boxes, named for somebody who can't see that it is one. */
+function pickHeading() {
+  const th = el('th', 'text-start');
+  th.append(el('span', 'unseen', 'Pick'));
+  return th;
+}
+
 function renderTurnoutTable(rows) {
   const table = $('turnout-table');
   table.textContent = '';
   const columns = turnoutColumns(rows);
   const thead = el('thead'), hr = el('tr');
-  hr.append(el('th', 'text-start', ''));
+  hr.append(pickHeading());
   for (const c of columns) {
     const th = el('th', c.left ? 'text-start' : null, c.label);
     if (c.key === state.turnout.sortKey) th.classList.add('sorted', state.turnout.sortDir);
@@ -305,8 +313,9 @@ function renderTurnoutTable(rows) {
   }
   tbody.append(frag);
   table.append(thead, tbody);
-  $('turnout-note').textContent = rows.some((r) => r.partial)
-    ? 'Italic rows have only one election; their aggregate is that election alone.' : '';
+  $('turnout-note').textContent = !rows.some((r) => r.partial) ? ''
+    : table.offsetParent || !KIT ? 'Italic rows have only one election; their aggregate is that election alone.'
+      : 'Where a row gives only one election, its turnout is that election alone.';
 }
 
 function drawTurnoutCurve(curve, top20) {
@@ -359,6 +368,7 @@ function toggleBasket(key) {
 }
 
 function renderBasket() {
+  labelPicks();
   const host = $('turnout-basket');
   if (!host) return;
   host.textContent = '';

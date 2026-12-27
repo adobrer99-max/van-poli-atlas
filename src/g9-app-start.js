@@ -59,12 +59,15 @@ async function adoptPayloads() {
      absent from the payload is simply skipped, so a build can carry one
      dataset or all of them. */
   const steps = [
+    /* The federal results land on boundaries the page already has, and they are
+       what the map opens on, so they go first: the map is in colour before the
+       bigger layers have finished arriving. */
+    ['fed-results', (f) => loadResultFiles(f, 'fed')],
     ['prov-geo', (f) => loadProvincialBoundaries(f[0], { whole: CITY.id !== 'vancouver' })],
     ['da-geo', (f) => loadCensusLayer('da', f[0])],
     ['db-geo', (f) => loadCensusLayer('db', f[0])],
     ['geo-attr', (f) => loadGeoAttributes(f[0])],
     ['census', (f) => loadCensusProfile(f[0])],
-    ['fed-results', (f) => loadResultFiles(f, 'fed')],
     ['prov-results', (f) => loadResultFiles(f, 'prov')],
     ['prov-electors', (f) => loadProvincialElectors(f[0])],
     ['muni-places', (f) => loadMuniFile(f[0], 'places')],
@@ -111,6 +114,12 @@ refreshResults(true);
    arrive rather than after. Each one updates the page as it lands, exactly as
    it would if somebody were choosing the files by hand. */
 adoptPayloads().then((payload) => {
+  /* If part of the data couldn't be read, the ready-made answer is still right
+     and a live one would be missing an election. It gives way once somebody
+     loads a file of their own. */
+  if (payload?.failed.length && atlasGlance.ready) {
+    root.addEventListener('change', (e) => { if (e.target.type === 'file') glanceSettled = true; });
+  } else glanceSettled = true;
   if (!payload) return;
   const LABEL = {
     'prov-geo': 'provincial voting areas', 'da-geo': 'dissemination areas',
@@ -179,12 +188,19 @@ refreshOverview();
 
 /* Watch the map's own box, not #atlas: the atlas changes height on every tab
    switch, and a Leaflet map only needs telling when its container resized. */
-let resizeTimer = null, lastMapWidth = 0;
+let resizeTimer = null, lastMapWidth = 0, lastDrawn = '';
 new ResizeObserver(() => {
   clearTimeout(resizeTimer);
   resizeTimer = setTimeout(() => {
     const w = root.querySelector('.map-wrap').getBoundingClientRect().width;
     if (w && w !== lastMapWidth) { lastMapWidth = w; map.invalidateSize({ animate: false }); }
+    /* A chart is drawn again when it is a different width or has just come into
+       view, and not because something opened further down the page. */
+    const open = root.querySelector('section[role="tabpanel"]:not([hidden])');
+    const drawn = `${open?.id} ${[...(open?.querySelectorAll('svg.scatter, svg.curve') || [])]
+      .map((n) => Math.round(n.getBoundingClientRect().width))} ${Math.round(root.clientWidth)}`;
+    if (drawn === lastDrawn) return;
+    lastDrawn = drawn;
     if (state.lastCorrelation && !$('panel-corr').hidden) {
       drawScatter(state.lastCorrelation.result, state.lastCorrelation.fedParty,
         state.lastCorrelation.provParty);
@@ -222,5 +238,5 @@ new ResizeObserver(markTabScroll).observe(tabRow);
 markTabScroll();
 /* For the browser console and the test suites: the live state, read-only by
    convention. */
-window.vanPoliAtlas = { state, crossPair, map, selectAt, fedValues, provValues, city: CITY.id };
+window.vanPoliAtlas = { glance: () => (glanceSettled ? glanceNow() : null), state, crossPair, map, selectAt, fedValues, provValues, city: CITY.id };
 })();

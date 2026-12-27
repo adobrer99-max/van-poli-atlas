@@ -29,7 +29,7 @@
     }
     const tabs = Array.from(
       tab.closest('[role="tablist"]').querySelectorAll('[role="tab"]'),
-    ).filter((candidate) => !candidate.matches(disabled));
+    ).filter((candidate) => !candidate.matches(disabled) && candidate.offsetParent !== null);
     const current = tabs.indexOf(tab);
     let next;
     if (event.key === "ArrowRight" || event.key === "ArrowDown") {
