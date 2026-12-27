@@ -36,7 +36,7 @@ window.atlasGlance = (() => {
     card.hidden = !c;
     if (!c) return;
     card.querySelector('#council-lede').textContent =
-      `The mayor and ${c.seats - 1} councillors elected in ${c.year}. Each has one vote, so ${Math.floor(c.seats / 2) + 1} carry a decision.`;
+      `The mayor and ${c.seats - 1} councillors elected in ${c.year}. Each has one vote, so a simple majority is ${Math.floor(c.seats / 2) + 1}.`;
     const list = card.querySelector('#council-list');
     list.textContent = '';
     for (const g of c.groups) {

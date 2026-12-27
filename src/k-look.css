@@ -109,8 +109,8 @@ html { -webkit-tap-highlight-color: color-mix(in srgb, var(--ui-brand) 14%, tran
 #atlas .leaflet-container img.leaflet-tile { width: 256.6px !important; height: 256.6px !important; mix-blend-mode: normal; }
 /* The streets step back so the only strong colours are the votes. */
 .leaflet-tile-pane { filter: saturate(.25) contrast(.88) brightness(1.06); }
-:root[data-theme="dark"] .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) saturate(.3) contrast(.82) brightness(.92); }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) saturate(.3) contrast(.82) brightness(.92); } }
+:root[data-theme="dark"] .basemap-osm .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) saturate(.3) contrast(.82) brightness(.92); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .basemap-osm .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) saturate(.3) contrast(.82) brightness(.92); } }
 .leaflet-container .leaflet-bar { border-radius: 0; border-color: var(--ui-control); } #atlas .leaflet-container .leaflet-bar a { width: 2.5rem; height: 2.5rem; line-height: 2.5rem; border-radius: 0; color: var(--ui-text); background: var(--ui-surface); text-decoration: none; }
 .leaflet-container .leaflet-control-attribution { background: var(--ui-surface); } #atlas .leaflet-container .leaflet-control-attribution a { color: var(--ui-brand-text); }
 /* What the colours mean, and what was clicked, beside the map and never on it. */

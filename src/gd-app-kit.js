@@ -15,12 +15,21 @@ function showMore(open) {
   navBox.classList.toggle('is-open', open);
   navMore.setAttribute('aria-expanded', String(open));
 }
-navMore.addEventListener('click', () => showMore(!navBox.classList.contains('is-open')));
+navMore.addEventListener('click', () => {
+  const open = !navBox.classList.contains('is-open');
+  showMore(open);
+  /* The four come before this button in the page, so Tab alone would miss them. */
+  if (open) (navBox.querySelector('.nav-tool.active') || navBox.querySelector('.nav-tool')).focus();
+});
 navBox.addEventListener('click', (e) => {
   const tab = e.target.closest('[role="tab"]');
   if (!tab) return;
+  const tool = tab.classList.contains('nav-tool');
   showMore(false);
-  navMore.classList.toggle('active', tab.classList.contains('nav-tool'));
+  navMore.classList.toggle('active', tool);
+  if (tool) navMore.setAttribute('aria-label', `More, showing ${tab.textContent.trim()}`); else navMore.removeAttribute('aria-label');
+  /* On a phone the tab just pressed has folded away; focus stays with its menu. */
+  if (!tab.offsetParent) navMore.focus({ preventScroll: true });
   /* The row stays at the top of a phone, so a new tab starts from its own top
      rather than part-way down wherever the last one was left. */
   const top = navBox.getBoundingClientRect().top + window.scrollY;
@@ -121,6 +130,8 @@ function renderTurnoutRank(rows) {
   /* The list is drawn again when the two maps finish lining up, which can be
      while somebody is reading a row: that row stays open. */
   const reading = list.querySelector('.is-open')?.dataset.key, whole = $('turnout-rank-all').getAttribute('aria-expanded') === 'true';
+  const held = document.activeElement?.closest?.('#turnout-rank-list li');
+  const holding = held && { key: held.dataset.key, at: [...held.querySelectorAll('button')].indexOf(document.activeElement) };
   list.textContent = '';
   sorted.forEach((r, i) => {
     const li = el('li'), id = `rank-more-${i}`;
@@ -150,9 +161,8 @@ function renderTurnoutRank(rows) {
     const pick = el('button', 'btn');
     pick.type = 'button';
     pick.disabled = !r.basketKey;
-    const say = () => { pick.textContent = state.turnout.basket.has(r.basketKey) ? 'Take out of the basket' : 'Add to the basket'; };
-    pick.addEventListener('click', () => { toggleBasket(r.basketKey); say(); });
-    say();
+    pick.dataset.pick = r.basketKey || '';
+    pick.addEventListener('click', () => toggleBasket(r.basketKey));
     keys.append(pick);
     more.append(facts, keys);
     li.append(open, bar, more);
@@ -163,7 +173,16 @@ function renderTurnoutRank(rows) {
     words: { more: (n) => `Show ${n}`, less: 'Show fewer' } });
   if (whole) rankList.all(true);
   const again = reading && [...list.children].find((li) => li.dataset.key === reading && !li.hidden);
+  labelPicks();
   if (again) { again.classList.add('is-open'); again.querySelector('.rank-open').setAttribute('aria-expanded', 'true'); }
+  if (holding) [...list.children].find((li) => li.dataset.key === holding.key)?.querySelectorAll('button')[holding.at]?.focus({ preventScroll: true });
+}
+/* Each open row's button says what pressing it would do now, whoever last
+   changed the basket. */
+function labelPicks() {
+  for (const b of $('turnout-rank-list').querySelectorAll('[data-pick]')) {
+    b.textContent = state.turnout.basket.has(b.dataset.pick) ? 'Take out of the basket' : 'Add to the basket';
+  }
 }
 for (const b of $('turnout-rank').querySelectorAll('[data-end]')) {
   b.addEventListener('click', () => {

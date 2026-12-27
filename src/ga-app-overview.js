@@ -280,7 +280,8 @@ const CAVEATS = [
    the advance vote: right for a map, a third short for a count of the city. */
 function muniBallotsCast() {
   const r = state.muni?.built?.report;
-  return r ? r.ballotsMatched + r.ballotsUnplaced : state.muni?.ballots;
+  /* UBC and the UEL vote for the city's trustees and are not in the city. */
+  return r ? r.ballotsMatched + r.ballotsUnplaced - (r.outsideCity || 0) : state.muni?.ballots;
 }
 /* "Alexa Loo (Alexa Loo – Richmond Strong)" says her name twice. */
 const slateOnly = (s) => String(s).split(' – ').pop();
@@ -392,6 +393,8 @@ function renderGlance() {
 function drawGlanceMap() {
   const canvas = $('glance-map-picture');
   const box = canvas.getBoundingClientRect();
+  $('glance-map-what').textContent = state.fedResults ? 'Federal 2025, by polling division' : 'Federal polling divisions';
+  $('glance-map-go').textContent = state.fedResults || atlasGlance.ready ? 'See who won where on the map' : 'Open the map';
   if (!box.width || !state.fed.active.length) return;
   const dpr = Math.min(2, window.devicePixelRatio || 1);
   canvas.width = Math.round(box.width * dpr); canvas.height = Math.round(box.height * dpr);

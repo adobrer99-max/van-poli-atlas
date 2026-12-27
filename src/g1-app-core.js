@@ -598,7 +598,11 @@ const BASEMAPS = {
 let tileLayer = null, tileErrors = 0, tileLoaded = false;
 const darkScheme = window.matchMedia('(prefers-color-scheme: dark)');
 function resolveBasemap(mode) {
-  if (mode === 'auto') return darkScheme.matches ? 'dark' : 'positron';
+  if (mode === 'auto') {
+    /* Display's day or night comes before the device's. */
+    const chosen = document.documentElement.dataset.theme;
+    return (chosen ? chosen === 'dark' : darkScheme.matches) ? 'dark' : 'positron';
+  }
   return mode;
 }
 
@@ -641,6 +645,9 @@ function setBasemap(mode) {
   const key = resolveBasemap(mode);
   const def = BASEMAPS[key];
   root.classList.toggle('basemap-none', !def);
+  /* CARTO draws its own streets for the night; OpenStreetMap's are turned over
+     to suit it (k-look.css). */
+  root.classList.toggle('basemap-osm', key === 'osm');
   if (!def) return;
   tileLayer = L.tileLayer(def.url(), {
     subdomains: def.subdomains, maxZoom: def.maxZoom, attribution: def.attribution, detectRetina: false,
@@ -666,7 +673,9 @@ function setBasemap(mode) {
   tileLayer.on('tileload', () => { tileLoaded = true; $('basemap-note').hidden = true; });
   tileLayer.addTo(map);
 }
-darkScheme.addEventListener('change', () => { if ($('basemap').value === 'auto') setBasemap('auto'); });
+const followMode = () => { if ($('basemap').value === 'auto') setBasemap('auto'); };
+darkScheme.addEventListener('change', followMode);
+document.documentElement.addEventListener('ui-mode', followMode);
 
 /* How a figure was arrived at, in three words, shared by every surface that
    shows one -- the briefing's finding cards, the Compare tiles, the

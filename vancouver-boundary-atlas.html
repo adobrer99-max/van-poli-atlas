@@ -2473,8 +2473,8 @@ html { -webkit-tap-highlight-color: color-mix(in srgb, var(--ui-brand) 14%, tran
 #atlas .leaflet-container img.leaflet-tile { width: 256.6px !important; height: 256.6px !important; mix-blend-mode: normal; }
 /* The streets step back so the only strong colours are the votes. */
 .leaflet-tile-pane { filter: saturate(.25) contrast(.88) brightness(1.06); }
-:root[data-theme="dark"] .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) saturate(.3) contrast(.82) brightness(.92); }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) saturate(.3) contrast(.82) brightness(.92); } }
+:root[data-theme="dark"] .basemap-osm .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) saturate(.3) contrast(.82) brightness(.92); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .basemap-osm .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) saturate(.3) contrast(.82) brightness(.92); } }
 .leaflet-container .leaflet-bar { border-radius: 0; border-color: var(--ui-control); } #atlas .leaflet-container .leaflet-bar a { width: 2.5rem; height: 2.5rem; line-height: 2.5rem; border-radius: 0; color: var(--ui-text); background: var(--ui-surface); text-decoration: none; }
 .leaflet-container .leaflet-control-attribution { background: var(--ui-surface); } #atlas .leaflet-container .leaflet-control-attribution a { color: var(--ui-brand-text); }
 /* What the colours mean, and what was clicked, beside the map and never on it. */
@@ -2599,7 +2599,7 @@ html { -webkit-tap-highlight-color: color-mix(in srgb, var(--ui-brand) 14%, tran
       <button type="button" class="glance-map" data-go="tab-map">
         <canvas id="glance-map-picture" aria-hidden="true"></canvas>
         <small id="glance-map-what">Federal 2025, by polling division</small>
-        <span>See who won where on the map</span>
+        <span id="glance-map-go">See who won where on the map</span>
       </button>
     </div>
     <div class="glance-actions">
@@ -4619,7 +4619,7 @@ window.atlasGlance = (() => {
     card.hidden = !c;
     if (!c) return;
     card.querySelector('#council-lede').textContent =
-      `The mayor and ${c.seats - 1} councillors elected in ${c.year}. Each has one vote, so ${Math.floor(c.seats / 2) + 1} carry a decision.`;
+      `The mayor and ${c.seats - 1} councillors elected in ${c.year}. Each has one vote, so a simple majority is ${Math.floor(c.seats / 2) + 1}.`;
     const list = card.querySelector('#council-list');
     list.textContent = '';
     for (const g of c.groups) {
@@ -11550,7 +11550,11 @@ const BASEMAPS = {
 let tileLayer = null, tileErrors = 0, tileLoaded = false;
 const darkScheme = window.matchMedia('(prefers-color-scheme: dark)');
 function resolveBasemap(mode) {
-  if (mode === 'auto') return darkScheme.matches ? 'dark' : 'positron';
+  if (mode === 'auto') {
+    /* Display's day or night comes before the device's. */
+    const chosen = document.documentElement.dataset.theme;
+    return (chosen ? chosen === 'dark' : darkScheme.matches) ? 'dark' : 'positron';
+  }
   return mode;
 }
 
@@ -11593,6 +11597,9 @@ function setBasemap(mode) {
   const key = resolveBasemap(mode);
   const def = BASEMAPS[key];
   root.classList.toggle('basemap-none', !def);
+  /* CARTO draws its own streets for the night; OpenStreetMap's are turned over
+     to suit it (k-look.css). */
+  root.classList.toggle('basemap-osm', key === 'osm');
   if (!def) return;
   tileLayer = L.tileLayer(def.url(), {
     subdomains: def.subdomains, maxZoom: def.maxZoom, attribution: def.attribution, detectRetina: false,
@@ -11618,7 +11625,9 @@ function setBasemap(mode) {
   tileLayer.on('tileload', () => { tileLoaded = true; $('basemap-note').hidden = true; });
   tileLayer.addTo(map);
 }
-darkScheme.addEventListener('change', () => { if ($('basemap').value === 'auto') setBasemap('auto'); });
+const followMode = () => { if ($('basemap').value === 'auto') setBasemap('auto'); };
+darkScheme.addEventListener('change', followMode);
+document.documentElement.addEventListener('ui-mode', followMode);
 
 /* How a figure was arrived at, in three words, shared by every surface that
    shows one -- the briefing's finding cards, the Compare tiles, the
@@ -14973,8 +14982,9 @@ function renderTurnoutTable(rows) {
   }
   tbody.append(frag);
   table.append(thead, tbody);
-  $('turnout-note').textContent = rows.some((r) => r.partial) && table.offsetParent
-    ? 'Italic rows have only one election; their aggregate is that election alone.' : '';
+  $('turnout-note').textContent = !rows.some((r) => r.partial) ? ''
+    : table.offsetParent || !KIT ? 'Italic rows have only one election; their aggregate is that election alone.'
+      : 'Where a row gives only one election, its turnout is that election alone.';
 }
 
 function drawTurnoutCurve(curve, top20) {
@@ -15027,6 +15037,7 @@ function toggleBasket(key) {
 }
 
 function renderBasket() {
+  labelPicks();
   const host = $('turnout-basket');
   if (!host) return;
   host.textContent = '';
@@ -18358,7 +18369,8 @@ const CAVEATS = [
    the advance vote: right for a map, a third short for a count of the city. */
 function muniBallotsCast() {
   const r = state.muni?.built?.report;
-  return r ? r.ballotsMatched + r.ballotsUnplaced : state.muni?.ballots;
+  /* UBC and the UEL vote for the city's trustees and are not in the city. */
+  return r ? r.ballotsMatched + r.ballotsUnplaced - (r.outsideCity || 0) : state.muni?.ballots;
 }
 /* "Alexa Loo (Alexa Loo – Richmond Strong)" says her name twice. */
 const slateOnly = (s) => String(s).split(' – ').pop();
@@ -18470,6 +18482,8 @@ function renderGlance() {
 function drawGlanceMap() {
   const canvas = $('glance-map-picture');
   const box = canvas.getBoundingClientRect();
+  $('glance-map-what').textContent = state.fedResults ? 'Federal 2025, by polling division' : 'Federal polling divisions';
+  $('glance-map-go').textContent = state.fedResults || atlasGlance.ready ? 'See who won where on the map' : 'Open the map';
   if (!box.width || !state.fed.active.length) return;
   const dpr = Math.min(2, window.devicePixelRatio || 1);
   canvas.width = Math.round(box.width * dpr); canvas.height = Math.round(box.height * dpr);
@@ -19970,12 +19984,21 @@ function showMore(open) {
   navBox.classList.toggle('is-open', open);
   navMore.setAttribute('aria-expanded', String(open));
 }
-navMore.addEventListener('click', () => showMore(!navBox.classList.contains('is-open')));
+navMore.addEventListener('click', () => {
+  const open = !navBox.classList.contains('is-open');
+  showMore(open);
+  /* The four come before this button in the page, so Tab alone would miss them. */
+  if (open) (navBox.querySelector('.nav-tool.active') || navBox.querySelector('.nav-tool')).focus();
+});
 navBox.addEventListener('click', (e) => {
   const tab = e.target.closest('[role="tab"]');
   if (!tab) return;
+  const tool = tab.classList.contains('nav-tool');
   showMore(false);
-  navMore.classList.toggle('active', tab.classList.contains('nav-tool'));
+  navMore.classList.toggle('active', tool);
+  if (tool) navMore.setAttribute('aria-label', `More, showing ${tab.textContent.trim()}`); else navMore.removeAttribute('aria-label');
+  /* On a phone the tab just pressed has folded away; focus stays with its menu. */
+  if (!tab.offsetParent) navMore.focus({ preventScroll: true });
   /* The row stays at the top of a phone, so a new tab starts from its own top
      rather than part-way down wherever the last one was left. */
   const top = navBox.getBoundingClientRect().top + window.scrollY;
@@ -20076,6 +20099,8 @@ function renderTurnoutRank(rows) {
   /* The list is drawn again when the two maps finish lining up, which can be
      while somebody is reading a row: that row stays open. */
   const reading = list.querySelector('.is-open')?.dataset.key, whole = $('turnout-rank-all').getAttribute('aria-expanded') === 'true';
+  const held = document.activeElement?.closest?.('#turnout-rank-list li');
+  const holding = held && { key: held.dataset.key, at: [...held.querySelectorAll('button')].indexOf(document.activeElement) };
   list.textContent = '';
   sorted.forEach((r, i) => {
     const li = el('li'), id = `rank-more-${i}`;
@@ -20105,9 +20130,8 @@ function renderTurnoutRank(rows) {
     const pick = el('button', 'btn');
     pick.type = 'button';
     pick.disabled = !r.basketKey;
-    const say = () => { pick.textContent = state.turnout.basket.has(r.basketKey) ? 'Take out of the basket' : 'Add to the basket'; };
-    pick.addEventListener('click', () => { toggleBasket(r.basketKey); say(); });
-    say();
+    pick.dataset.pick = r.basketKey || '';
+    pick.addEventListener('click', () => toggleBasket(r.basketKey));
     keys.append(pick);
     more.append(facts, keys);
     li.append(open, bar, more);
@@ -20118,7 +20142,16 @@ function renderTurnoutRank(rows) {
     words: { more: (n) => `Show ${n}`, less: 'Show fewer' } });
   if (whole) rankList.all(true);
   const again = reading && [...list.children].find((li) => li.dataset.key === reading && !li.hidden);
+  labelPicks();
   if (again) { again.classList.add('is-open'); again.querySelector('.rank-open').setAttribute('aria-expanded', 'true'); }
+  if (holding) [...list.children].find((li) => li.dataset.key === holding.key)?.querySelectorAll('button')[holding.at]?.focus({ preventScroll: true });
+}
+/* Each open row's button says what pressing it would do now, whoever last
+   changed the basket. */
+function labelPicks() {
+  for (const b of $('turnout-rank-list').querySelectorAll('[data-pick]')) {
+    b.textContent = state.turnout.basket.has(b.dataset.pick) ? 'Take out of the basket' : 'Add to the basket';
+  }
 }
 for (const b of $('turnout-rank').querySelectorAll('[data-end]')) {
   b.addEventListener('click', () => {
@@ -20312,7 +20345,12 @@ refreshResults(true);
    arrive rather than after. Each one updates the page as it lands, exactly as
    it would if somebody were choosing the files by hand. */
 adoptPayloads().then((payload) => {
-  glanceSettled = true;
+  /* If part of the data couldn't be read, the ready-made answer is still right
+     and a live one would be missing an election. It gives way once somebody
+     loads a file of their own. */
+  if (payload?.failed.length && atlasGlance.ready) {
+    root.addEventListener('change', (e) => { if (e.target.type === 'file') glanceSettled = true; });
+  } else glanceSettled = true;
   if (!payload) return;
   const LABEL = {
     'prov-geo': 'provincial voting areas', 'da-geo': 'dissemination areas',
@@ -20381,12 +20419,19 @@ refreshOverview();
 
 /* Watch the map's own box, not #atlas: the atlas changes height on every tab
    switch, and a Leaflet map only needs telling when its container resized. */
-let resizeTimer = null, lastMapWidth = 0;
+let resizeTimer = null, lastMapWidth = 0, lastDrawn = '';
 new ResizeObserver(() => {
   clearTimeout(resizeTimer);
   resizeTimer = setTimeout(() => {
     const w = root.querySelector('.map-wrap').getBoundingClientRect().width;
     if (w && w !== lastMapWidth) { lastMapWidth = w; map.invalidateSize({ animate: false }); }
+    /* A chart is drawn again when it is a different width or has just come into
+       view, and not because something opened further down the page. */
+    const open = root.querySelector('section[role="tabpanel"]:not([hidden])');
+    const drawn = `${open?.id} ${[...(open?.querySelectorAll('svg.scatter, svg.curve') || [])]
+      .map((n) => Math.round(n.getBoundingClientRect().width))} ${Math.round(root.clientWidth)}`;
+    if (drawn === lastDrawn) return;
+    lastDrawn = drawn;
     if (state.lastCorrelation && !$('panel-corr').hidden) {
       drawScatter(state.lastCorrelation.result, state.lastCorrelation.fedParty,
         state.lastCorrelation.provParty);

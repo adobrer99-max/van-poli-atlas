@@ -313,8 +313,9 @@ function renderTurnoutTable(rows) {
   }
   tbody.append(frag);
   table.append(thead, tbody);
-  $('turnout-note').textContent = rows.some((r) => r.partial) && table.offsetParent
-    ? 'Italic rows have only one election; their aggregate is that election alone.' : '';
+  $('turnout-note').textContent = !rows.some((r) => r.partial) ? ''
+    : table.offsetParent || !KIT ? 'Italic rows have only one election; their aggregate is that election alone.'
+      : 'Where a row gives only one election, its turnout is that election alone.';
 }
 
 function drawTurnoutCurve(curve, top20) {
@@ -367,6 +368,7 @@ function toggleBasket(key) {
 }
 
 function renderBasket() {
+  labelPicks();
   const host = $('turnout-basket');
   if (!host) return;
   host.textContent = '';
