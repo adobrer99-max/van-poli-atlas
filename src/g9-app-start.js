@@ -59,12 +59,15 @@ async function adoptPayloads() {
      absent from the payload is simply skipped, so a build can carry one
      dataset or all of them. */
   const steps = [
+    /* The federal results land on boundaries the page already has, and they are
+       what the map opens on, so they go first: the map is in colour before the
+       bigger layers have finished arriving. */
+    ['fed-results', (f) => loadResultFiles(f, 'fed')],
     ['prov-geo', (f) => loadProvincialBoundaries(f[0], { whole: CITY.id !== 'vancouver' })],
     ['da-geo', (f) => loadCensusLayer('da', f[0])],
     ['db-geo', (f) => loadCensusLayer('db', f[0])],
     ['geo-attr', (f) => loadGeoAttributes(f[0])],
     ['census', (f) => loadCensusProfile(f[0])],
-    ['fed-results', (f) => loadResultFiles(f, 'fed')],
     ['prov-results', (f) => loadResultFiles(f, 'prov')],
     ['prov-electors', (f) => loadProvincialElectors(f[0])],
     ['muni-places', (f) => loadMuniFile(f[0], 'places')],
@@ -111,6 +114,7 @@ refreshResults(true);
    arrive rather than after. Each one updates the page as it lands, exactly as
    it would if somebody were choosing the files by hand. */
 adoptPayloads().then((payload) => {
+  glanceSettled = true;
   if (!payload) return;
   const LABEL = {
     'prov-geo': 'provincial voting areas', 'da-geo': 'dissemination areas',
@@ -222,5 +226,5 @@ new ResizeObserver(markTabScroll).observe(tabRow);
 markTabScroll();
 /* For the browser console and the test suites: the live state, read-only by
    convention. */
-window.vanPoliAtlas = { state, crossPair, map, selectAt, fedValues, provValues, city: CITY.id };
+window.vanPoliAtlas = { glance: () => (glanceSettled ? glanceNow() : null), state, crossPair, map, selectAt, fedValues, provValues, city: CITY.id };
 })();

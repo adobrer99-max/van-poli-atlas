@@ -1027,6 +1027,30 @@ files the atlas reads (`python3 tools/filter_census.py --help`). The Leaflet fil
 `dist/leaflet.js` and `dist/leaflet.css` from `npm pack leaflet@1.9.4`; to
 upgrade, repeat that and replace the two files.
 
+### The look, and the Dobrer Kit
+
+The colours are in `src/k-theme.json`. After changing it, run
+`node tools/kit-theme.mjs ../dobrer-kit`, which writes `src/k-theme.css` and refuses
+any colour too faint to read. The layout is `src/k-look.css`, last in the stylesheet.
+
+`--kit ../dobrer-kit` adds the pieces that come from the Dobrer Kit: the council seat
+chart, the ranking on a phone, the words that explain themselves, and Display (day or
+night, less movement, larger buttons). The kit is private and this repository is public,
+so its code is read at build time and never committed here. Without the flag the atlas
+has the same look and the same figures, and the committed build is made that way.
+
+`--glance glance.json` puts who won on the first screen before any data has loaded. Make
+it from a finished build, then build again with it, and check it:
+
+```
+python3 build.py --compress --payload payload/ ... --kit ../dobrer-kit --out share/atlas.html
+node tools/make-glance.js share/atlas.html share/glance.json
+python3 build.py --compress --payload payload/ ... --kit ../dobrer-kit --glance share/glance.json --out share/atlas.html
+node tools/make-glance.js share/atlas.html --check
+```
+
+Do this again whenever a result changes: the ready answers are a copy.
+
 ## Tests
 
 ```sh

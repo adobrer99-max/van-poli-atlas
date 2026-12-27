@@ -391,9 +391,12 @@ const PARTY_COLOURS = [
   [/\bbc united\b|\bsocial credit\b/i, '#c8102e'],
   [/independent|no affiliation/i, '#8a8a8a'],
 ];
-const FALLBACK_COLOURS = ['#7b5ea7', '#0f8b8d', '#c06c84', '#b08968', '#4a6fa5', '#9a6324'];
+const FALLBACK_COLOURS = ['#7b5ea7', '#0f8b8d', '#c06c84', '#b08968', '#4a6fa5', '#8c2f5e'];
 const colourCache = new Map();
-function partyColour(name) {
+function partyColour(label) {
+  /* "Rob Howard – Richmond Forward" on the mayor's sheet is Richmond Forward on
+     the council's, and keeps one colour across both. */
+  const name = String(label).split(' – ').pop();
   if (colourCache.has(name)) return colourCache.get(name);
   let c = null;
   for (const [re, hex] of PARTY_COLOURS) if (re.test(name)) { c = hex; break; }

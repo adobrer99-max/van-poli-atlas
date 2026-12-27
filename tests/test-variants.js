@@ -603,6 +603,8 @@ const FILE = 'file://' + path.resolve('vancouver-boundary-atlas.html');
        -- collapsing the options drawer raised the map and made 45%/50% English
        Bay -- and a readout test should fail when the readout breaks, not when
        the page gets shorter. */
+    /* With every drawer open the map starts below the window. */
+    await page.locator('#atlas-map').scrollIntoViewIfNeeded();
     const at = await page.evaluate(() => {
       for (const path of document.querySelectorAll('.layer-fed path')) {
         const r = path.getBoundingClientRect();

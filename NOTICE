@@ -85,6 +85,28 @@ fetches at runtime. This file records what applies to what.
    is carried through into the built HTML by build.py; do not strip it.
 
 
+3a. Archivo — SIL Open Font License 1.1
+---------------------------------------
+   src/k-fonts.css, and the corresponding inlined block of
+   vancouver-boundary-atlas.html
+
+   Copyright 2020 The Archivo Project Authors
+   (https://github.com/Omnibus-Type/Archivo)
+
+   Cut down to Latin letters at one width, and named "Atlas Archivo" here.
+   Licensed under the SIL Open Font License, Version 1.1:
+   https://openfontlicense.org
+
+
+3b. Dobrer Kit — not in this repository
+---------------------------------------
+   A copy built with `python3 build.py --kit` also carries parts of the Dobrer
+   Kit, a private toolkit by the same author. They are not covered by the GPL
+   text in LICENSE, are not in this repository, and are not in the committed
+   vancouver-boundary-atlas.html. src/k-theme.css is a list of colours and
+   sizes the kit worked out from src/k-theme.json, and is part of this work.
+
+
 4. Street basemap tiles — fetched at runtime, never redistributed
 -----------------------------------------------------------------
    The Map tab can draw a street basemap under the boundaries. The tiles are

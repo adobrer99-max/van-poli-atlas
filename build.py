@@ -7,6 +7,8 @@ thing it ever fetches is street-basemap tiles, and it works without them.
     python3 build.py --out share/atlas.html   written somewhere else
     python3 build.py --carto-key KEY          opens on a street basemap
     python3 build.py --stamp                  with a build date and commit id
+    python3 build.py --kit ../dobrer-kit      with the Dobrer Kit pieces (tools/kit_bundle.py)
+    python3 build.py --glance glance.json     with who won shown before the data loads (tools/make-glance.js)
 
 --payload names a directory written by tools/make-payload.js, holding one
 subdirectory per dataset. Without it nothing is baked in and every dataset is
@@ -21,6 +23,9 @@ together will then build the source the pull failed to update, reporting
 nothing wrong. `--out share/anything.html` is untracked and ignored."""
 import base64, gzip, json, os, io, sys, subprocess, datetime
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "tools"))
+import kit_bundle
+
 SRC = "src"
 def read(p):
     with io.open(p, encoding="utf-8") as fh:
@@ -33,6 +38,10 @@ leaflet_css = read(SRC + "/leaflet.css")
 leaflet_js  = read(SRC + "/leaflet.js")
 design_css = read(SRC + "/design.css")
 atlas_css  = read(SRC + "/i-atlas.css")
+# The look: colours made from k-theme.json by tools/kit-theme.mjs, the heading
+# font, and the layout that uses them. After the rest, so it has the last word.
+look_css   = "\n".join(read(SRC + f"/k-{n}.css") for n in ("theme", "fonts", "look"))
+glance_js  = read(SRC + "/glance-early.js")
 # The Balagan media kit's house fonts (Libre Franklin, Source Serif 4, IBM Plex
 # Mono), for the graphics the Map tab exports. Copied from balagan-kit.html.
 balagan_fonts = read(SRC + "/j-balagan-fonts.css")
@@ -43,13 +52,13 @@ markup     = read(SRC + "/h-markup.html")
 modules = ["a-geo.js", "b-text.js", "c-binary.js", "d-ingest.js",
            "e-analysis.js", "f-results.js", "f2-turnout.js", "f3-census.js",
            "f4-places.js", "f5-summary.js", "f6-points.js", "f7-municipal.js",
-           "f8-roll.js", "f9-canvass.js"]
+           "f8-roll.js", "f9-canvass.js", "fa-council.js"]
 # g9-app-start.js closes the application IIFE that g1 opens, so it stays last
 # whatever is added; everything before it shares that one scope.
 app     = ["g1-app-core.js", "g2-app-data.js", "g3-app-corr.js",
            "g4-app-turnout.js", "g5-app-census.js", "g6-app-results.js",
            "g7-app-points.js", "g8-app-municipal.js", "ga-app-overview.js",
-           "gb-app-nonvoters.js", "gc-app-graphic.js", "g9-app-start.js"]
+           "gb-app-nonvoters.js", "gc-app-graphic.js", "gd-app-kit.js", "g9-app-start.js"]
 
 # The federal boundaries, exactly as they came out of the original file.
 geo = read("boundaries/fed_polls.geojson").strip()
@@ -121,12 +130,27 @@ stamp = {
     # beside the source does not change what was built from it.
     "dirty": bool(_git("status", "--porcelain", "--untracked-files=no")),
 }
-stamp_block = ('\n<script id="build-stamp" type="application/json">'
-               + json.dumps(stamp) + '</script>') if want_stamp else ""
-
 carto_key = arg("--carto-key", "")
 carto_block = (f'\n<script id="carto-key-payload" type="text/plain">{esc(carto_key, "--carto-key")}</script>'
                if carto_key else "")
+
+# The kit's pieces, for a build that has them. Its commit goes in the stamp.
+kit_block = kit_css = ""
+if arg("--kit"):
+    kit_js, kit_css, kit_commit = kit_bundle.bundle(arg("--kit"))
+    stamp["kit"] = kit_commit
+    kit_block = f"\n<script>{kit_js}</script>"
+    kit_css = f"\n{kit_css}"
+stamp_block = ('\n<script id="build-stamp" type="application/json">'
+               + json.dumps(stamp) + '</script>') if want_stamp else ""
+
+# Who won, worked out ahead by the atlas itself (tools/make-glance.js), so the
+# first screen has its answer while the maps are still on their way.
+glance_block = ""
+if arg("--glance"):
+    glance_block = ('\n<script id="glance-ready" type="application/json">'
+                    + esc(json.dumps(json.loads(read(arg("--glance"))), ensure_ascii=False, separators=(",", ":")), "--glance")
+                    + "</script>")
 
 # --compress packs baked-in data gzipped (see bake). Off by default, so a
 # payload build stays readable with a text editor unless asked otherwise.
@@ -230,27 +254,35 @@ lib = "\n".join(read(os.path.join(SRC, m)) for m in modules)
 # The app body is three files that share one IIFE, so they concatenate into one.
 app_src = "\n".join(read(os.path.join(SRC, m)) for m in app)
 
+# Day or night as chosen before, set before anything is drawn. The same name the
+# website keeps it under, so the choice carries over.
+head_js = ("try{var t=localStorage.getItem('theme');if(t==='dark'||t==='light')"
+           "document.documentElement.setAttribute('data-theme',t)}catch(e){}")
+
 html = f"""<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Election Atlas</title>
+<script>{head_js}</script>
 <style>
 {leaflet_css}
-{design_css}
+{design_css}{kit_css}
 {atlas_css}
-</style>
-<style id="balagan-fonts">
-{balagan_fonts}
+{look_css}
 </style>
 </head>
 <body>
-{markup}
+{markup}{glance_block}
+<script>{glance_js}</script>
+<script type="text/css" id="balagan-fonts">
+{balagan_fonts}
+</script>
 
 <script id="federal-polls" type="application/json">{geo}</script>{city_polls_block}{stamp_block}{carto_block}{payload_blocks}
 
-<script>{leaflet_js}</script>
+<script>{leaflet_js}</script>{kit_block}
 <script>{d3_js}</script>
 <script>
 {lib}

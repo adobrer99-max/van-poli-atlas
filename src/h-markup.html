@@ -1,7 +1,8 @@
-<div id="atlas">
+<main id="atlas">
 <header class="atlas-header">
   <div class="atlas-title-row">
     <h1>Metro Vancouver Political Atlas</h1>
+    <div class="atlas-tools">
     <label class="form-label city-pick" for="city-picker">City
       <select class="form-select" id="city-picker">
         <option value="vancouver">Vancouver</option>
@@ -10,25 +11,30 @@
         <option value="burnaby">Burnaby</option>
       </select>
     </label>
+      <button type="button" class="btn" id="display-open" aria-haspopup="dialog" hidden>Display</button>
+    </div>
   </div>
   <p class="text-small text-muted atlas-intro">
-    How <span data-city-text="cityName">City of Vancouver</span> voted in the last federal, provincial and
+    How <span data-city-text="name">Vancouver</span> voted in the last federal, provincial and
     civic elections, neighbourhood by neighbourhood, with the 2021 census alongside.
   </p>
 </header>
 
-<nav class="nav nav-pills" role="tablist" aria-label="Atlas sections">
+<div class="atlas-nav" id="atlas-nav">
+<div class="nav nav-pills" role="tablist" aria-label="Atlas sections">
   <button class="nav-link active" role="tab" id="tab-overview" aria-controls="panel-overview" aria-selected="true" type="button">Overview</button>
   <button class="nav-link" role="tab" id="tab-map" aria-controls="panel-map" aria-selected="false" type="button">Map</button>
   <button class="nav-link" role="tab" id="tab-results" aria-controls="panel-results" aria-selected="false" type="button">Results</button>
   <button class="nav-link" role="tab" id="tab-turnout" aria-controls="panel-turnout" aria-selected="false" type="button">Turnout</button>
-  <button class="nav-link" role="tab" id="tab-socio" aria-controls="panel-socio" aria-selected="false" type="button">Neighbourhoods</button>
+  <button class="nav-link" role="tab" id="tab-socio" aria-controls="panel-socio" aria-selected="false" type="button"><span class="when-wide">Neighbourhoods</span><span class="when-narrow" aria-hidden="true">Areas</span></button>
   <span class="nav-sep" role="presentation" aria-hidden="true"></span>
   <button class="nav-link nav-tool" role="tab" id="tab-corr" aria-controls="panel-corr" aria-selected="false" type="button">Federal vs provincial</button>
   <button class="nav-link nav-tool" role="tab" id="tab-nonvoters" aria-controls="panel-nonvoters" aria-selected="false" type="button">Non-voters</button>
   <button class="nav-link nav-tool" role="tab" id="tab-data" aria-controls="panel-data" aria-selected="false" type="button">Data</button>
   <button class="nav-link nav-tool" role="tab" id="tab-method" aria-controls="panel-method" aria-selected="false" type="button">How to read this</button>
-</nav>
+</div>
+<button type="button" class="nav-more" id="nav-more" aria-expanded="false">More</button>
+</div>
 
 <!-- ------------------------------------------------------------- OVERVIEW -->
 <!-- The tab the atlas opens on, for somebody who has never seen it: who won,
@@ -38,11 +44,26 @@
   <div class="card glance">
     <h2 id="glance-title">Results at a glance</h2>
     <p class="glance-lede" id="glance-lede"></p>
-    <div class="glance-grid" id="glance-elections"></div>
+    <div class="glance-body">
+      <div class="glance-grid" id="glance-elections"></div>
+      <button type="button" class="glance-map" data-go="tab-map">
+        <canvas id="glance-map-picture" aria-hidden="true"></canvas>
+        <small id="glance-map-what">Federal 2025, by polling division</small>
+        <span>See who won where on the map</span>
+      </button>
+    </div>
     <div class="glance-actions">
-      <button type="button" class="btn btn-primary" data-go="tab-map">See who won where on the map</button>
       <button type="button" class="btn" data-go="tab-turnout">Where turnout was high and low</button>
       <button type="button" class="btn" data-go="tab-socio">Compare with the census</button>
+    </div>
+  </div>
+
+  <div class="card council" id="council-card" hidden>
+    <h2>Who sits on council</h2>
+    <p id="council-lede"></p>
+    <div class="council-body">
+      <div id="council-chart" hidden></div>
+      <div id="council-list"></div>
     </div>
   </div>
 
@@ -297,7 +318,12 @@
   <div class="map-wrap">
     <div class="atlas-map" id="atlas-map" role="application"
       aria-label="Map of 2025 federal polling divisions with 2024 provincial voting areas overlaid on streets. Drag to pan, scroll to zoom, click to read the polling division and voting area at a point. Use the two find menus for keyboard access."></div>
-    <div class="map-legend" id="map-legend" hidden></div>
+    <div class="map-side">
+      <div class="map-legend" id="map-legend" hidden></div>
+      <div class="readout" id="readout" aria-live="polite">
+        <p class="text-muted">Click anywhere on the map to read the federal polling division, the provincial voting area and the dissemination area covering that point.</p>
+      </div>
+    </div>
   </div>
   <div class="graphic-bar">
     <button class="btn btn-outline-primary btn-sm" type="button" id="graphic-open">Export as Graphic</button>
@@ -346,9 +372,6 @@
     Street tiles are not loading — offline? The boundaries and every analysis work without them; choose “None” under Basemap to hide the empty layer.
   </div>
 
-  <div class="readout" id="readout" aria-live="polite">
-    <p class="text-muted">Click anywhere on the map to read the federal polling division, the provincial voting area and the dissemination area covering that point.</p>
-  </div>
 
   <p class="text-small text-muted">
     Street basemap &copy; OpenStreetMap contributors, &copy; CARTO — loaded from the web; everything else in this file works offline.
@@ -895,7 +918,7 @@
     <div class="card">
       <h2>Districts</h2>
       <p class="text-small text-muted">Click a heading to sort. Margin is the gap between first and second, in points of the valid vote.</p>
-      <div class="table-responsive">
+      <div class="table-responsive" tabindex="0" role="region" aria-label="Results by district">
         <table class="table table-sm sortable" id="results-districts"></table>
       </div>
     </div>
@@ -1065,10 +1088,18 @@
 
   <div class="card" id="turnout-results" hidden>
     <h2>Ranked areas</h2>
-    <p class="text-small text-muted">Click a column heading to sort. Tick areas, or shift-click them on the map, to pool them in the basket.</p>
+    <p class="text-small text-muted" id="turnout-how">Click a column heading to sort. Tick areas, or shift-click them on the map, to pool them in the basket.</p>
     <svg class="curve" id="turnout-curve" role="img" aria-label="Cumulative share of electors held by the top-ranked areas"></svg>
     <div id="turnout-curve-caption" class="text-small text-muted"></div>
-    <div class="turnout-wrap"><table class="turnout-table" id="turnout-table"></table></div>
+    <div id="turnout-rank" hidden>
+      <div class="rank-ends" role="group" aria-label="Which end of the list">
+        <button type="button" class="btn" data-end="top" aria-pressed="true">Highest turnout</button>
+        <button type="button" class="btn" data-end="bottom" aria-pressed="false">Lowest turnout</button>
+      </div>
+      <ol class="rank" id="turnout-rank-list"></ol>
+      <button type="button" class="btn" id="turnout-rank-all"></button>
+    </div>
+    <div class="turnout-wrap" tabindex="0" role="region" aria-label="Every ranked area"><table class="turnout-table" id="turnout-table"></table></div>
     <div class="viz-controls">
       <button type="button" class="btn" id="export-turnout">Download ranking (CSV)</button>
       <span id="turnout-note" class="text-small text-muted"></span>
@@ -1159,7 +1190,7 @@
       </label>
     </div>
     <div class="socio-search-results" id="socio-search-results"></div>
-    <div class="turnout-wrap"><table class="turnout-table socio-table" id="socio-table"></table></div>
+    <div class="turnout-wrap" tabindex="0" role="region" aria-label="Correlations"><table class="turnout-table socio-table" id="socio-table"></table></div>
     <p class="plotted" id="socio-plotted" hidden></p>
     <svg class="scatter" id="socio-scatter" role="img" aria-label="Scatter plot of a census variable against the chosen outcome, one dot per dissemination area"></svg>
     <div id="socio-scatter-caption" class="text-small text-muted"></div>
@@ -1270,7 +1301,7 @@
 
   <div class="card" id="nv-results" hidden>
     <h2>By area</h2>
-    <div class="turnout-wrap"><table class="turnout-table" id="nv-table"></table></div>
+    <div class="turnout-wrap" tabindex="0" role="region" aria-label="Non-voters by area"><table class="turnout-table" id="nv-table"></table></div>
     <div class="viz-controls">
       <button type="button" class="btn" id="export-nonvoters">Download this table (CSV)</button>
       <p class="text-small text-muted" style="margin:0; flex:1 1 20rem;">
@@ -1282,7 +1313,8 @@
 </section>
 
 <section id="panel-method" role="tabpanel" aria-labelledby="tab-method" hidden>
-  <div class="card">
+  <nav class="guide-list" id="guide-list" aria-label="On this page"></nav>
+  <div class="card guide" id="guide">
     <h2>How the two geographies are reconciled</h2>
     <p>Federal polling divisions and provincial voting areas are drawn independently
       and share almost no boundaries. There is no key to join them on, so this atlas
@@ -1988,4 +2020,13 @@
       The attribution in the map's corner is a condition of the providers' terms.</p>
   </div>
 </section>
-</div>
+<dialog class="display-dialog" id="display-dialog" aria-labelledby="display-heading">
+  <div class="display-head">
+    <h2 id="display-heading">Display</h2>
+    <button type="button" class="btn" id="display-close">Close</button>
+  </div>
+  <p class="text-small">Kept on this device, for the next time you open the atlas.</p>
+  <button type="button" class="btn" id="display-mode"></button>
+  <div id="display-choices"></div>
+</dialog>
+</main>

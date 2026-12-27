@@ -150,6 +150,25 @@ function graphicDefaults() {
   };
 }
 
+/* The graphic's own fonts travel inside it, because a picture can't use the
+   page's. They sit in the page as plain text, so nobody waits for them who
+   isn't making a graphic; a copy that keeps them in a file beside it names the
+   file in data-src. */
+let graphicFonts = '';
+async function loadGraphicFonts() {
+  if (graphicFonts) return;
+  const node = document.getElementById('balagan-fonts');
+  if (!node) return;
+  if (node.dataset.src) {
+    const r = await fetch(node.dataset.src);
+    if (!r.ok) throw new Error(`The graphic\u2019s fonts could not be loaded (${r.status}).`);
+    graphicFonts = await r.text();
+  } else graphicFonts = node.textContent;
+  const sheet = el('style');
+  sheet.textContent = graphicFonts;
+  document.head.append(sheet);
+}
+
 /* The graphic as an SVG string, ready to show or to rasterise. */
 function graphicSvg(spec) {
   const size = GRAPHIC.sizes[spec.size] || GRAPHIC.sizes.substack;
@@ -160,7 +179,7 @@ function graphicSvg(spec) {
   const m = Math.round(72 * s);
   const svg = gfx.el(null, 'svg', { xmlns: gfx.NS, width: W, height: H, viewBox: `0 0 ${W} ${H}` });
   const style = gfx.el(svg, 'style');
-  style.textContent = document.getElementById('balagan-fonts')?.textContent || '';
+  style.textContent = graphicFonts;
   gfx.el(svg, 'rect', { x: 0, y: 0, width: W, height: H, fill: T.bg });
   const width = W - 2 * m;
   let y = m;
@@ -362,6 +381,7 @@ function graphicPreview() {
   }, 120);
 }
 async function openGraphic() {
+  try { await loadGraphicFonts(); } catch (err) { console.warn(err); /* the fallbacks will do */ }
   await document.fonts.ready;
   for (const f of ["700 20px 'Libre Franklin'", "italic 400 20px 'Source Serif 4'",
                    "600 20px 'IBM Plex Mono'", "400 20px 'IBM Plex Mono'"]) {
