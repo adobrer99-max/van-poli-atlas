@@ -85,7 +85,7 @@ html { -webkit-tap-highlight-color: color-mix(in srgb, var(--ui-brand) 14%, tran
 .glance-bar { height: .75rem; border-radius: 0; margin-bottom: .5rem; }
 .glance-line { font-size: 1rem; } .glance-line + .glance-line { display: inline; font-size: .875rem; } .glance-line + .glance-line + .glance-line::before { content: "\00a0\00a0·\00a0\00a0"; }
 .glance-map { position: relative; display: block; min-height: 23rem; padding: 0; overflow: hidden; background: var(--ui-bg); border: 1px solid var(--ui-line); outline: 1px solid var(--ui-line); outline-offset: 3px; cursor: pointer; }
-.glance-map canvas { position: absolute; inset: 1.75rem 0 0; width: 100%; height: calc(100% - 1.75rem); }
+.glance-map canvas { position: absolute; inset: 1.75rem 0 0; width: 100%; height: calc(100% - 5.5rem); }
 .glance-map span { position: absolute; right: .75rem; bottom: .75rem; padding: .625rem 1rem; font: 600 1rem/1.2 var(--head); color: var(--ui-on-brand); background: var(--ui-brand); }
 .glance-map small { position: absolute; top: .625rem; left: .75rem; font: 500 .9375rem/1.2 var(--head); color: var(--ui-muted); }
 .glance-map:hover span { background: var(--ui-brand-hover); } .glance-map:focus-visible { outline: 3px solid var(--ui-focus); outline-offset: 3px; }
@@ -106,9 +106,9 @@ html { -webkit-tap-highlight-color: color-mix(in srgb, var(--ui-brand) 14%, tran
 #atlas .atlas-map { height: clamp(26rem, calc(100dvh - 19rem), 56rem); border: 1px solid var(--ui-control); border-radius: 0; }
 #atlas .map-wrap { margin: 4px; } #atlas .map-wrap .atlas-map { outline: 1px solid var(--ui-control); outline-offset: 3px; }
 /* The streets step back so the only strong colours are the votes. */
-.leaflet-tile { filter: saturate(.25) contrast(.88) brightness(1.06); }
-:root[data-theme="dark"] .leaflet-tile { filter: invert(1) hue-rotate(180deg) saturate(.3) contrast(.82) brightness(.92); }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .leaflet-tile { filter: invert(1) hue-rotate(180deg) saturate(.3) contrast(.82) brightness(.92); } }
+.leaflet-tile-container { filter: saturate(.25) contrast(.88) brightness(1.06); }
+:root[data-theme="dark"] .leaflet-tile-container { filter: invert(1) hue-rotate(180deg) saturate(.3) contrast(.82) brightness(.92); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .leaflet-tile-container { filter: invert(1) hue-rotate(180deg) saturate(.3) contrast(.82) brightness(.92); } }
 .leaflet-container .leaflet-bar { border-radius: 0; border-color: var(--ui-control); } #atlas .leaflet-container .leaflet-bar a { width: 2.5rem; height: 2.5rem; line-height: 2.5rem; border-radius: 0; color: var(--ui-text); background: var(--ui-surface); text-decoration: none; }
 .leaflet-container .leaflet-control-attribution { background: var(--ui-surface); } #atlas .leaflet-container .leaflet-control-attribution a { color: var(--ui-brand-text); }
 /* What the colours mean, and what was clicked, beside the map and never on it. */
